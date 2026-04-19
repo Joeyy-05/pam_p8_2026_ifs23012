@@ -92,10 +92,15 @@ class AuthProvider extends ChangeNotifier {
     _setStatus(AuthStatus.unauthenticated);
   }
 
-  // ── Load Profile ─────────────────────────────
-  Future<void> loadProfile() async {
+  // ── Load Profile (Dengan Mode Silent) ────────
+  Future<void> loadProfile({bool silent = false}) async {
     if (_authToken == null) return;
-    _setStatus(AuthStatus.loading);
+
+    // Jangan ubah status global menjadi loading jika sedang mode silent
+    if (!silent) {
+      _setStatus(AuthStatus.loading);
+    }
+
     final result = await _repository.getMe(authToken: _authToken!);
     if (result.success && result.data != null) {
       _user = result.data;
@@ -116,16 +121,18 @@ class AuthProvider extends ChangeNotifier {
     required String username,
   }) async {
     if (_authToken == null) return false;
-    _setStatus(AuthStatus.loading);
+
+    // AuthStatus.loading dihapus agar tidak memicu reset GoRouter
+
     final result = await _repository.updateMe(
       authToken: _authToken!, name: name, username: username,
     );
     if (result.success) {
-      await loadProfile();
+      await loadProfile(silent: true); // Gunakan mode silent untuk update UI
       return true;
     }
     _errorMessage = result.message;
-    _setStatus(AuthStatus.authenticated);
+    notifyListeners();
     return false;
   }
 
@@ -135,18 +142,19 @@ class AuthProvider extends ChangeNotifier {
     required String newPassword,
   }) async {
     if (_authToken == null) return false;
-    _setStatus(AuthStatus.loading);
+
+    // AuthStatus.loading dihapus agar tidak memicu reset GoRouter
+
     final result = await _repository.updatePassword(
       authToken: _authToken!,
       currentPassword: currentPassword,
       newPassword: newPassword,
     );
     if (result.success) {
-      _setStatus(AuthStatus.authenticated);
       return true;
     }
     _errorMessage = result.message;
-    _setStatus(AuthStatus.authenticated);
+    notifyListeners();
     return false;
   }
 
@@ -158,7 +166,9 @@ class AuthProvider extends ChangeNotifier {
     String imageFilename = 'photo.jpg',
   }) async {
     if (_authToken == null) return false;
-    _setStatus(AuthStatus.loading);
+
+    // AuthStatus.loading dihapus agar tidak memicu reset GoRouter
+
     final result = await _repository.updatePhoto(
       authToken: _authToken!,
       imageFile: imageFile,
@@ -166,11 +176,11 @@ class AuthProvider extends ChangeNotifier {
       imageFilename: imageFilename,
     );
     if (result.success) {
-      await loadProfile();
+      await loadProfile(silent: true); // Gunakan mode silent untuk update UI
       return true;
     }
     _errorMessage = result.message;
-    _setStatus(AuthStatus.authenticated);
+    notifyListeners();
     return false;
   }
 

@@ -22,7 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final token = context.read<AuthProvider>().authToken;
       if (token != null) {
-        context.read<TodoProvider>().loadTodos(authToken: token);
+        context.read<TodoProvider>().loadTodos(authToken: token, refresh: true);
       }
     });
   }
@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onRefresh: () async {
           final token = context.read<AuthProvider>().authToken;
           if (token != null) {
-            await context.read<TodoProvider>().loadTodos(authToken: token);
+            await context.read<TodoProvider>().loadTodos(authToken: token, refresh: true);
           }
         },
         child: ListView(
@@ -94,6 +94,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.pending_rounded,
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+
+            // ── Progress Bar ──
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Progress Penyelesaian', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('${(provider.completionPercentage * 100).toStringAsFixed(0)}%', style: TextStyle(fontWeight: FontWeight.bold, color: colorScheme.primary)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: provider.completionPercentage,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                      color: Colors.green,
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -128,13 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.icon,
-  });
-
+  const _StatCard({required this.label, required this.value, required this.color, required this.icon});
   final String label;
   final int value;
   final Color color;
@@ -150,13 +172,7 @@ class _StatCard extends StatelessWidget {
             children: [
               Icon(icon, color: color, size: 28),
               const SizedBox(height: 8),
-              Text(
-                '$value',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
+              Text('$value', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: color)),
               Text(label, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
@@ -167,14 +183,7 @@ class _StatCard extends StatelessWidget {
 }
 
 class _QuickAccessCard extends StatelessWidget {
-  const _QuickAccessCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
+  const _QuickAccessCard({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
   final IconData icon;
   final String title;
   final String subtitle;
@@ -186,17 +195,11 @@ class _QuickAccessCard extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: color,
-          child: Icon(icon, size: 22),
-        ),
-        title: Text(title,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        leading: CircleAvatar(backgroundColor: color, child: Icon(icon, size: 22)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
-        trailing:
-        const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
     );
   }
